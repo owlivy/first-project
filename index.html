@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🌍 地球Online 任务生成器</title>
+<style>
+  /* ============================================================
+     地球Online 任务生成器 —— 赛博朋克 / 复古像素 RPG 风格
+     纯原生 CSS / JS，无任何外部依赖，双击即可运行
+     ============================================================ */
+
+  :root {
+    --bg:         #07070f;
+    --bg-2:       #0d0d1a;
+    --bg-3:       #141425;
+    --neon-green: #39ff14;
+    --neon-pink:  #ff2ec4;
+    --neon-cyan:  #00e5ff;
+    --neon-yellow:#ffd60a;
+    --neon-purple:#b967ff;
+    --green-2:    #00c853;   /* 精力条用绿色系 */
+    --green-3:    #69f0ae;
+    --text:       #d8f6e4;
+    --text-dim:   #7a8a9a;
+    --line:       rgba(57,255,20,0.15);
+
+    --c-main:    #39ff14;
+    --c-side:    #00e5ff;
+    --c-dungeon: #ff2ec4;
+    --c-daily:   #ffd60a;
+    --c-egg:     #b967ff;
+    --c-pay:     #ff8c2e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Courier New", "Consolas", "Microsoft YaHei", monospace;
+    min-height: 100%;
+  }
+  body {
+    background:
+      radial-gradient(1000px 500px at 15% -5%, rgba(57,255,20,0.10), transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, rgba(255,46,196,0.10), transparent 60%),
+      radial-gradient(800px 600px at 50% 110%, rgba(0,229,255,0.08), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    position: relative;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(57,255,20,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,255,20,0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg,
+      rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.16) 1px, transparent 1px, transparent 3px);
+    pointer-events: none; z-index: 9999; opacity: 0.5;
+  }
+
+  .container { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; position: relative; z-index: 1; }
+
+  /* ---------- 标题 ---------- */
+  header { text-align: center; margin-bottom: 22px; }
+  header h1 {
+    font-size: clamp(26px, 5vw, 44px); letter-spacing: 3px; color: var(--neon-green);
+    text-shadow: 0 0 6px var(--neon-green), 0 0 18px var(--neon-green), 0 0 40px rgba(57,255,20,0.5);
+    animation: flicker 4s infinite;
+  }
+  header h1 .pink { color: var(--neon-pink); text-shadow: 0 0 6px var(--neon-pink), 0 0 22px var(--neon-pink); }
+  header .subtitle { color: var(--neon-cyan); letter-spacing: 6px; margin-top: 6px; font-size: 14px; text-shadow: 0 0 8px var(--neon-cyan); }
+  @keyframes flicker {
+    0%,100%{opacity:1;} 92%{opacity:1;} 93%{opacity:.6;} 94%{opacity:1;} 97%{opacity:.85;} 98%{opacity:1;}
+  }
+
+  /* ---------- 面板 ---------- */
+  .panel {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px; box-shadow: 0 0 24px rgba(57,255,20,0.08), inset 0 0 30px rgba(0,0,0,0.5);
+    position: relative; overflow: visible;
+  }
+  .panel::before {
+    content: ""; position: absolute; left: 0; top: 0; width: 6px; height: 100%;
+    background: linear-gradient(var(--neon-green), var(--neon-pink));
+  }
+
+  .player-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .avatar {
+    font-size: 46px; width: 68px; height: 68px; display: grid; place-items: center;
+    border: 2px solid var(--neon-pink); border-radius: 50%;
+    background: radial-gradient(circle, #201033, #0a0a14);
+    box-shadow: 0 0 16px var(--neon-pink); flex-shrink: 0;
+  }
+  .player-info { flex: 1; min-width: 180px; }
+  .player-info label { font-size: 11px; color: var(--text-dim); letter-spacing: 2px; display: block; margin-bottom: 4px; }
+  #nickname {
+    background: transparent; border: none; border-bottom: 1px dashed var(--neon-cyan);
+    color: var(--neon-cyan); font-family: inherit; font-size: 20px; letter-spacing: 2px;
+    outline: none; width: 100%; max-width: 260px; padding: 2px 4px;
+  }
+  #nickname:focus { border-bottom-color: var(--neon-green); text-shadow: 0 0 8px var(--neon-cyan); }
+  #status { margin-top: 8px; font-size: 13px; color: var(--text-dim); }
+  #status .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--neon-green); margin-right:6px; box-shadow:0 0 8px var(--neon-green); animation:pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+  /* ---------- 顶部四格数值（金币 / 社交 / 经验 / 精力） ---------- */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .stat-cell {
+    background: #0a0a14; border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-height: 72px;
+  }
+  .stat-lbl { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 6px; }
+  .stat-num { font-size: 26px; font-weight: bold; color: var(--neon-yellow); text-shadow: 0 0 10px var(--neon-yellow); }
+  .stat-num.social { color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+  .bar { height: 14px; background: #0a0a14; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; width: 0%; transition: width 0.7s cubic-bezier(0.22,1,0.36,1); }
+  .bar-fill.xp { background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan)); box-shadow: 0 0 12px var(--neon-green); }
+  .bar-fill.energy { background: linear-gradient(90deg, var(--green-2), var(--green-3)); box-shadow: 0 0 12px var(--green-2); }
+  .stat-sub { font-size: 11px; color: var(--text-dim); margin-top: 6px; text-align: right; }
+
+  /* ---------- Buff 提示条（静态，悬停浮层） ---------- */
+  .buffs-row { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; min-height: 0; }
+  .buff-chip {
+    position: relative; cursor: help;
+    background: rgba(185,103,255,0.12);
+    border: 1px solid var(--neon-purple);
+    border-radius: 20px; padding: 6px 12px;
+    font-size: 12px; color: var(--neon-purple);
+    box-shadow: 0 0 12px rgba(185,103,255,0.4);
+    /* 静态显示：无任何闪烁/动画 */
+  }
+  .buff-chip:hover::after {
+    content: attr(data-tip);
+    position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
+    background: #0d0d1a; border: 1px solid var(--neon-cyan); color: #fff;
+    padding: 8px 12px; border-radius: 8px; white-space: nowrap; z-index: 60;
+    font-size: 12px; letter-spacing: 0; box-shadow: 0 0 16px rgba(0,229,255,0.4);
+    pointer-events: none;
+  }
+
+  /* ---------- 工具栏 ---------- */
+  .toolbar { display: flex; gap: 12px; margin: 20px 0; flex-wrap: wrap; }
+  .btn {
+    font-family: inherit; font-size: 15px; letter-spacing: 2px; padding: 12px 20px;
+    border-radius: 8px; cursor: pointer; border: 1px solid var(--neon-green);
+    background: rgba(57,255,20,0.08); color: var(--neon-green); transition: all 0.15s;
+    text-shadow: 0 0 6px rgba(57,255,20,0.6);
+  }
+  .btn:hover { background: rgba(57,255,20,0.22); box-shadow: 0 0 18px var(--neon-green); transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--neon-green); color: #000; font-weight: bold; }
+  .btn.primary:hover { box-shadow: 0 0 24px var(--neon-green); background: #58ff3c; }
+  .btn.pink { border-color: var(--neon-pink); color: var(--neon-pink); background: rgba(255,46,196,0.08); text-shadow: 0 0 6px rgba(255,46,196,0.6); }
+  .btn.pink:hover { background: rgba(255,46,196,0.22); box-shadow: 0 0 18px var(--neon-pink); }
+  .btn.cyan { border-color: var(--neon-cyan); color: var(--neon-cyan); background: rgba(0,229,255,0.08); text-shadow: 0 0 6px rgba(0,229,255,0.6); }
+  .btn.cyan:hover { background: rgba(0,229,255,0.22); box-shadow: 0 0 18px var(--neon-cyan); }
+
+  /* ---------- 任务区 ---------- */
+  .section-title { font-size: 14px; letter-spacing: 2px; color: var(--text-dim); margin: 4px 0 12px; }
+  .section-title b { color: var(--neon-cyan); }
+  .tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  .task-card {
+    background: var(--bg-3); border: 1px solid var(--line); border-left: 4px solid var(--c-main);
+    border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    transition: transform 0.15s, box-shadow 0.2s, opacity 0.4s; position: relative;
+  }
+  .task-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.5), 0 0 16px rgba(57,255,20,0.15); }
+
+  .task-top { display: flex; align-items: center; gap: 8px; }
+  .task-cat { font-size: 11px; letter-spacing: 2px; padding: 3px 10px; border-radius: 20px; display: inline-block; color: #000; font-weight: bold; }
+  .cat-main    { background: var(--c-main); }
+  .cat-side    { background: var(--c-side); }
+  .cat-dungeon { background: var(--c-dungeon); }
+  .cat-daily   { background: var(--c-daily); }
+  .cat-egg     { background: var(--c-egg); color: #fff; }
+  .cat-pay     { background: var(--c-pay); }
+  .repeat-tag { font-size: 10px; color: var(--neon-pink); border: 1px solid var(--neon-pink); border-radius: 10px; padding: 2px 8px; margin-left: auto; }
+
+  .task-title { font-size: 19px; font-weight: bold; color: #fff; letter-spacing: 1px; }
+  .task-desc { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+  .task-rewards { display: flex; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+  .chip { font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid; }
+  .chip-exp  { color: var(--neon-green); border-color: var(--neon-green); background: rgba(57,255,20,0.08); }
+  .chip-gold { color: var(--neon-yellow); border-color: var(--neon-yellow); background: rgba(255,214,10,0.08); }
+  .chip-cost { color: var(--neon-pink); border-color: var(--neon-pink); background: rgba(255,46,196,0.08); }
+
+  .done-btn {
+    font-family: inherit; font-size: 14px; letter-spacing: 3px; padding: 10px; border-radius: 8px;
+    cursor: pointer; border: 1px solid var(--neon-green); background: rgba(57,255,20,0.12); color: var(--neon-green); transition: all 0.15s;
+  }
+  .done-btn:hover { background: var(--neon-green); color: #000; box-shadow: 0 0 16px var(--neon-green); }
+
+  .task-card.locked { opacity: 0.5; filter: grayscale(0.85); border-left-color: #555; pointer-events: none; }
+  .task-card.locked .task-title { text-decoration: line-through; }
+  .locked-bar { text-align: center; font-size: 12px; letter-spacing: 2px; color: var(--text-dim); padding: 10px; border: 1px dashed #555; border-radius: 8px; }
+
+  .task-card.egg-card { border-left-color: var(--c-egg); box-shadow: 0 0 16px rgba(185,103,255,0.2); }
+  .task-card.egg-card::before { content: "🎲 隐藏彩蛋"; position: absolute; right: 12px; top: 12px; font-size: 11px; color: var(--c-egg); letter-spacing: 1px; }
+  .task-card.egg-card.locked::before { display: none; }
+
+  .empty-tip { color: var(--text-dim); text-align: center; padding: 40px; grid-column: 1 / -1; letter-spacing: 2px; }
+
+  /* ---------- 底部 ---------- */
+  footer { text-align: center; margin-top: 32px; }
+  footer .btn { border-color: #555; color: var(--text-dim); background: transparent; text-shadow: none; font-size: 12px; }
+  footer .btn:hover { color: var(--neon-pink); border-color: var(--neon-pink); box-shadow: 0 0 12px var(--neon-pink); background: rgba(255,46,196,0.08); }
+
+  /* ---------- 弹窗 ---------- */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; place-items: center; z-index: 10000; padding: 20px; }
+  .modal-overlay.open { display: grid; }
+  .modal {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px;
+    max-width: 680px; width: 100%; max-height: 82vh; display: flex; flex-direction: column;
+    box-shadow: 0 0 40px rgba(0,229,255,0.2); animation: modal-in 0.25s;
+  }
+  @keyframes modal-in { from{opacity:0; transform:translateY(20px) scale(.96);} to{opacity:1; transform:none;} }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); color: var(--neon-cyan); font-size: 18px; letter-spacing: 2px; }
+  .modal-close { background: none; border: none; color: var(--neon-pink); font-size: 20px; cursor: pointer; font-family: inherit; }
+  .modal-close:hover { text-shadow: 0 0 10px var(--neon-pink); }
+  .modal-body { padding: 18px 20px; overflow-y: auto; }
+
+  /* 背包 */
+  .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .bag-item { background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: center; }
+  .bag-item .icon { font-size: 32px; display: block; margin-bottom: 6px; }
+  .bag-item .name { font-size: 13px; color: #fff; }
+  .bag-item .desc { font-size: 11px; color: var(--text-dim); margin: 4px 0; min-height: 26px; }
+  .bag-item .cnt { font-size: 12px; color: var(--neon-yellow); margin-bottom: 6px; }
+  .bag-item .use { margin-top: 6px; font-size: 12px; padding: 6px 10px; }
+  .synth-hint { font-size: 11px; color: var(--neon-cyan); margin-top: 4px; }
+  .synth-done { font-size: 11px; color: var(--neon-green); margin-top: 4px; }
+  .bag-empty { color: var(--text-dim); text-align: center; padding: 30px; letter-spacing: 2px; }
+
+  /* 图鉴 / 列表 */
+  .codex-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .codex-tab {
+    font-family: inherit; font-size: 13px; letter-spacing: 1px; padding: 8px 14px; border-radius: 20px;
+    cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--text-dim); transition: all 0.15s;
+  }
+  .codex-tab.active { background: var(--neon-green); color: #000; border-color: var(--neon-green); font-weight: bold; }
+  .codex-tab:hover:not(.active) { color: var(--neon-green); border-color: var(--neon-green); }
+
+  .codex-group { margin-bottom: 18px; }
+  .codex-group-title { font-size: 13px; color: var(--neon-cyan); letter-spacing: 2px; margin-bottom: 8px; border-left: 3px solid var(--neon-cyan); padding-left: 10px; }
+  .codex-task { background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
+  .ct-title { font-size: 14px; color: #fff; font-weight: bold; }
+  .ct-desc { font-size: 12px; color: var(--text-dim); margin: 3px 0; }
+  .ct-reward { font-size: 12px; color: var(--neon-yellow); }
+
+  .ach-list { display: flex; flex-direction: column; gap: 10px; }
+  .ach-item { background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .ach-item.locked { opacity: 0.4; filter: grayscale(1); }
+  .ach-item .ic { font-size: 26px; }
+  .ach-item .nm { color: #fff; font-weight: bold; }
+  .ach-item .ds { font-size: 12px; color: var(--text-dim); }
+
+  .his-list { display: flex; flex-direction: column; gap: 10px; }
+  .his-item { background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; font-size: 13px; justify-content: space-between; }
+  .his-item .t { color: #fff; }
+  .his-item .r { color: var(--neon-green); white-space: nowrap; }
+  .his-item .tm { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
+
+  /* ---------- Toast ---------- */
+  #toastLayer { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 20000; display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events: none; }
+  .toast {
+    background: rgba(13,13,26,0.95); border: 1px solid var(--neon-green); border-radius: 10px;
+    padding: 12px 20px; display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 0 24px rgba(57,255,20,0.35); opacity: 0; transform: translateY(-16px); transition: all 0.3s; min-width: 220px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast-icon { font-size: 26px; }
+  .toast-title { color: #fff; font-weight: bold; font-size: 15px; letter-spacing: 1px; }
+  .toast-msg { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+  .toast.levelup { border-color: var(--neon-yellow); box-shadow: 0 0 30px var(--neon-yellow); }
+
+  @media (max-width: 700px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .tasks-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>🌍 地球<span class="pink">Online</span> 任务生成器</h1>
+    <div class="subtitle">把现实生活，玩成 RPG</div>
+  </header>
+
+  <!-- ============ 玩家面板 ============ -->
+  <section class="panel">
+    <div class="player-head">
+      <div class="avatar">🧑‍🚀</div>
+      <div class="player-info">
+        <label>▶ PLAYER NAME（点击修改）</label>
+        <input id="nickname" maxlength="12" autocomplete="off" />
+        <div id="status"><span class="dot"></span><span id="statusText">初始化中…</span></div>
+      </div>
+    </div>
+
+    <!-- 顶部四格：金币 / 社交 / 经验 / 精力 -->
+    <div class="stat-grid">
+      <div class="stat-cell">
+        <div class="stat-lbl">💰 金币</div>
+        <div class="stat-num" id="gold">50</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-lbl">💎 社交属性</div>
+        <div class="stat-num social" id="social">0</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-lbl">⭐ 经验 · Lv.<span id="level">1</span></div>
+        <div class="bar"><div class="bar-fill xp" id="xpFill"></div></div>
+        <div class="stat-sub" id="xpText">0 / 100</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-lbl">⚡ 精力（上限 100）</div>
+        <div class="bar"><div class="bar-fill energy" id="energyFill"></div></div>
+        <div class="stat-sub" id="energyText">50 / 100</div>
+      </div>
+    </div>
+
+    <!-- 当前生效 Buff（静态 + 悬停浮层） -->
+    <div class="buffs-row" id="buffsRow"></div>
+  </section>
+
+  <!-- ============ 工具栏 ============ -->
+  <div class="toolbar">
+    <button class="btn primary" id="refreshBtn">🔄 刷新任务</button>
+    <button class="btn pink" id="bagBtn">🎒 背包</button>
+    <button class="btn cyan" id="codexBtn">📖 图鉴</button>
+    <button class="btn cyan" id="historyBtn">📜 历史</button>
+  </div>
+
+  <!-- ============ 任务区 ============ -->
+  <div class="section-title">▶ <b>今日任务</b>（今日已完成 <span id="todayCount">0</span> 个，每 3 个触发「生活放大镜」）</div>
+  <section class="tasks-grid" id="tasksGrid"></section>
+
+  <footer>
+    <button class="btn" id="resetBtn">🗑 重置存档</button>
+  </footer>
+</div>
+
+<!-- 通用弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="modalTitle">标题</span>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toastLayer"></div>
+
+<script>
+/* ============================================================
+   地球Online 任务生成器 —— 核心逻辑
+   数据用 localStorage 持久化，刷新不丢；数值变化实时渲染
+   ============================================================ */
+
+/* ============================================================
+   【分类表】key → 显示名 + 颜色类
+   ============================================================ */
+const CATEGORIES = {
+  main:    { label: '主线·生存日常',     cls: 'cat-main' },
+  side:    { label: '支线·社交羁绊',     cls: 'cat-side' },
+  dungeon: { label: '副本·热血挑战',     cls: 'cat-dungeon' },
+  daily:   { label: '日常·生活观察',     cls: 'cat-daily' },
+  egg:     { label: '隐藏彩蛋·随机事件', cls: 'cat-egg' },
+  pay:     { label: '特殊·氪金道具',     cls: 'cat-pay' },
+};
+
+/* ============================================================
+   【任务库】固定 10 个任务
+   字段说明：
+     id       : 任务唯一 ID（用于每日完成次数 key，不可重复，建议英文/拼音）
+     category : 分类 key（见 CATEGORIES）
+     title    : 任务名
+     desc     : 现实描述
+     exp      : 经验奖励（每日第 2 次完成减半，第 3 次起为 0）
+     gold     : 金币奖励；负数 = 花费金币（如 -15 表示花 15 金币）
+     energy   : 可选，负数表示完成后扣除精力（如透支契约 -30）
+     drop     : 可选，指定 100% 掉落的道具 id
+     dropRate : 可选，掉落概率 0~1（配合 drop 使用，默认 1.0）
+   ⭐ 新增任务：照格式加一行即可，分类 key 用 main/side/dungeon/
+      daily/egg/pay。
+   ============================================================ */
+const TASKS = [
+  /* 主线·生存日常（3 个） */
+  { id: 'photosynthesis', category: 'main', title: '光合作用', desc: '出门晒太阳 15 分钟。',                     exp: 10, gold: 5 },
+  { id: 'energyMeal',     category: 'main', title: '能量补给', desc: '认真吃一顿正餐（不是外卖凑合）。',         exp: 15, gold: 5 },
+  { id: 'systemSleep',    category: 'main', title: '系统维护', desc: '睡够 7 小时。',                             exp: 20, gold: 10 },
+
+  /* 支线·社交羁绊（2 个） */
+  { id: 'familyCall',     category: 'side', title: '亲情连线', desc: '给爸妈打一个电话或视频。',                 exp: 20, gold: 10 },
+  { id: 'teamActivity',   category: 'side', title: '组队副本', desc: '和朋友/同学一起吃饭或活动。',               exp: 25, gold: 15, drop: 'bond' },
+
+  /* 副本·热血挑战（1 个） */
+  { id: 'skillLearn',     category: 'dungeon', title: '技能树点亮', desc: '学习一项新技能或新工具 30 分钟。',    exp: 40, gold: 20 },
+
+  /* 日常·生活观察（2 个） */
+  { id: 'tidyRoom',       category: 'daily', title: '装备检查', desc: '整理一次桌面或房间。',                     exp: 15, gold: 5 },
+  { id: 'knowledgeRead',  category: 'daily', title: '知识汲取', desc: '阅读 30 分钟（书、长文、论文均可）。',      exp: 25, gold: 10, drop: 'knowledge', dropRate: 0.5 },
+
+  /* 隐藏彩蛋·随机事件（1 个） */
+  { id: 'overdraft',      category: 'egg', title: '透支契约', desc: '熬到凌晨 2 点之后才睡。',                    exp: 40, gold: 0, energy: -30 },
+
+  /* 特殊·氪金道具（1 个） */
+  { id: 'coffeeRitual',   category: 'pay', title: '续命仪式', desc: '买一杯咖啡或奶茶犒劳自己。',                 exp: 10, gold: -15, drop: 'potion' },
+];
+
+/* ============================================================
+   【道具库】固定 3 个道具，每个都有明确任务掉落（无死道具）
+   字段说明：
+     id      : 唯一标识（任务里 drop 字段引用此 id）
+     name    : 道具名
+     icon    : 图标（emoji）
+     desc    : 效果描述
+     source  : 掉落来源（展示用）
+     useType : 使用类型：energy=加精力 / social=加社交（无则为收藏品）
+     useValue: 使用后的数值变化量
+     synth   : 可选，合成所需数量（知识碎片 5 个合成技能书）
+   ⭐ 新增道具：加一条 + 在某个任务上写 drop:'新id' 即可，保证有来源。
+   ============================================================ */
+const ITEMS = {
+  potion: {
+    id: 'potion', name: '续命药水', icon: '🧋',
+    desc: '使用后精力 +30', source: '续命仪式',
+    useType: 'energy', useValue: 30,
+  },
+  knowledge: {
+    id: 'knowledge', name: '知识碎片', icon: '🧩',
+    desc: '累计 5 个可合成「技能书」', source: '知识汲取',
+    synth: 5,
+  },
+  bond: {
+    id: 'bond', name: '羁绊结晶', icon: '💎',
+    desc: '使用后社交 +10', source: '组队副本',
+    useType: 'social', useValue: 10,
+  },
+};
+
+/* ============================================================
+   【Buff 库】固定 2 个 Buff，每个都有明确触发条件（无死 Buff）
+   字段说明：
+     id / name / icon       : 标识、名称、图标
+     effect                 : 效果文字
+     trigger                : 触发条件文字
+     durationText           : 持续时间文字
+     duration               : 持续毫秒（生活放大镜 60 分钟）
+     untilMidnight          : true 表示持续到当日 24:00（早起鸟）
+     expMul / goldMul       : 经验 / 金币倍率
+   ⭐ 新增 Buff：加一条 + 在 completeTask 里写对应触发逻辑即可。
+   ============================================================ */
+const BUFFS = {
+  magnifier: {
+    id: 'magnifier', name: '生活放大镜', icon: '🔍',
+    effect: '经验 +20%，金币 +10%',
+    trigger: '单日累计完成 3 个任务',
+    durationText: '60 分钟',
+    duration: 60 * 60 * 1000,
+    expMul: 1.2, goldMul: 1.1,
+  },
+  earlybird: {
+    id: 'earlybird', name: '早起鸟', icon: '🐦',
+    effect: '当日经验 +15%',
+    trigger: '8:00 前完成任意 1 个任务',
+    durationText: '至当日 24:00',
+    untilMidnight: true,
+    expMul: 1.15, goldMul: 1.0,
+  },
+};
+
+/* ============================================================
+   存档
+   ============================================================ */
+const SAVE_KEY = 'earthOnline_save_v2';
+
+function defaultState() {
+  return {
+    nickname: '大肥鱼',
+    level: 1,
+    exp: 0,
+    gold: 50,
+    energy: 50,        // 精力，上限 100，零点回满
+    social: 0,         // 社交属性，无上限
+    backpack: [],      // [{ id, count }]
+    history: [],       // 最近完成记录
+    buffsSeen: [],     // 触发过的 buff id（图鉴点亮用）
+    buffs: [],         // 当前生效 buff [{ id, expiresAt }]
+    stats: {
+      total: 0,        // 累计完成数
+      today: 0,        // 今日完成数
+      lastDate: todayKey(),
+    },
+    currentTasks: [],  // 当前批次任务
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultState();
+    const saved = JSON.parse(raw);
+    const d = defaultState();
+    return Object.assign(d, saved, {
+      stats: Object.assign(d.stats, saved.stats || {}),
+    });
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+let state = loadState();
+
+/* ============================================================
+   8-bit 音效（Web Audio API）
+   ============================================================ */
+const Sound = {
+  ctx: null,
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  tone(freq, dur = 0.08, type = 'square', vol = 0.12, delay = 0) {
+    try {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + dur);
+    } catch (e) {}
+  },
+  click()    { this.tone(880, 0.05, 'square', 0.10); },
+  refresh()  { this.tone(220, 0.05, 'sawtooth', 0.07); this.tone(330, 0.06, 'sawtooth', 0.07, 0.06); },
+  complete() { this.tone(660, 0.08, 'square', 0.12); this.tone(990, 0.08, 'square', 0.12, 0.08); },
+  drop()     { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.09, 'square', 0.11, i * 0.06)); },
+  levelup()  { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.12, 'square', 0.13, i * 0.09)); },
+  buff()     { [392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.15, i * 0.07)); },
+};
+
+/* ============================================================
+   Toast
+   ============================================================ */
+function toast(title, msg, icon = '🎉', cls = '') {
+  const layer = document.getElementById('toastLayer');
+  const box = document.createElement('div');
+  box.className = 'toast ' + cls;
+  box.innerHTML =
+    '<div class="toast-icon">' + icon + '</div>' +
+    '<div><div class="toast-title">' + title + '</div>' +
+    '<div class="toast-msg">' + msg + '</div></div>';
+  layer.appendChild(box);
+  requestAnimationFrame(() => box.classList.add('show'));
+  setTimeout(() => { box.classList.remove('show'); setTimeout(() => box.remove(), 350); }, 2600);
+}
+
+/* ============================================================
+   弹窗
+   ============================================================ */
+const modalOverlay = document.getElementById('modalOverlay');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+
+function openModal(title, html) {
+  modalTitle.textContent = title;
+  modalBody.innerHTML = html;
+  modalOverlay.classList.add('open');
+  Sound.click();
+}
+function closeModal() {
+  modalOverlay.classList.remove('open');
+  Sound.click();
+}
+
+/* ============================================================
+   工具函数
+   ============================================================ */
+function nextLevelExp(level) { return level * 100; }
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function pickN(pool, n) { return shuffle(pool).slice(0, n); }
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+function midnightTimestamp() {
+  const d = new Date();
+  d.setHours(24, 0, 0, 0);
+  return d.getTime();
+}
+function fmtTime(ts) {
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function fmtRemain(ts) {
+  const left = Math.max(0, Math.ceil((ts - Date.now()) / 1000));
+  const m = Math.floor(left / 60), s = left % 60;
+  return m + '分' + String(s).padStart(2, '0') + '秒';
+}
+
+/* ============================================================
+   每日任务完成次数（每日衰减机制）
+   每个任务用【固定 key】存当天完成次数：
+     key   : taskCount_<任务ID>   （固定字符串，不含日期/时间戳/随机数）
+     value : JSON 字符串 {"date":"YYYY-MM-DD","count":N}
+   读取时对比 value 里的 date 与今天是否一致：
+     一致 → 返回当天 count；不一致 → 视为 0（零点自动重置）。
+   ============================================================ */
+function taskCountKey(taskId) {
+  return 'taskCount_' + taskId;
+}
+function readTaskCount(taskId) {
+  // 返回 { date, count }；读不到或日期不是今天 → 视为 0（自动重置）
+  const today = todayKey();
+  try {
+    const raw = localStorage.getItem(taskCountKey(taskId));
+    if (!raw) return { date: today, count: 0 };
+    const data = JSON.parse(raw);
+    if (data && data.date === today) {
+      return { date: today, count: (parseInt(data.count, 10) || 0) };
+    }
+    return { date: today, count: 0 }; // 昨日残留 → 自动重置
+  } catch (e) {
+    return { date: today, count: 0 };
+  }
+}
+function getTaskCount(taskId) {
+  return readTaskCount(taskId).count;
+}
+function incrementTaskCount(taskId) {
+  const cur = readTaskCount(taskId);
+  const next = { date: todayKey(), count: cur.count + 1 };
+  try { localStorage.setItem(taskCountKey(taskId), JSON.stringify(next)); } catch (e) {}
+  return next.count;
+}
+
+/* ============================================================
+   Buff 计算
+   ============================================================ */
+function getActiveBuffs() {
+  const now = Date.now();
+  return state.buffs
+    .filter(b => b.expiresAt > now)
+    .map(b => Object.assign({}, BUFFS[b.id], { expiresAt: b.expiresAt }));
+}
+function computeMultipliers() {
+  let expMul = 1, goldMul = 1;
+  getActiveBuffs().forEach(b => { expMul *= b.expMul; goldMul *= b.goldMul; });
+  return { expMul, goldMul };
+}
+function grantBuff(id) {
+  const def = BUFFS[id];
+  if (!def) return;
+  // 记录已触发（图鉴点亮）
+  if (!state.buffsSeen.includes(id)) state.buffsSeen.push(id);
+  // 移除同 id 旧 buff，重新计时
+  state.buffs = state.buffs.filter(b => b.id !== id);
+  const expiresAt = def.untilMidnight ? midnightTimestamp() : Date.now() + def.duration;
+  state.buffs.push({ id, expiresAt });
+}
+
+/* ============================================================
+   经验 & 升级（逻辑不变）
+   ============================================================ */
+function addExp(amount) {
+  state.exp += amount;
+  let leveled = false;
+  while (state.exp >= nextLevelExp(state.level)) {
+    state.exp -= nextLevelExp(state.level);
+    state.level++;
+    leveled = true;
+  }
+  if (leveled) {
+    toast('LEVEL UP!', '等级提升到 Lv.' + state.level, '🚀', 'levelup');
+    Sound.levelup();
+  }
+}
+
+/* ============================================================
+   道具：掉落 / 背包加数量 / 使用
+   ============================================================ */
+function addItem(id) {
+  const found = state.backpack.find(x => x.id === id);
+  if (found) found.count++;
+  else state.backpack.push({ id, count: 1 });
+}
+
+function useItem(id) {
+  const entry = state.backpack.find(x => x.id === id);
+  if (!entry || entry.count <= 0) return;
+  const item = ITEMS[id];
+  if (!item.useType) { toast('收藏道具', item.name + ' 暂不可使用', 'ℹ️'); return; }
+
+  entry.count--;
+  if (entry.count <= 0) state.backpack = state.backpack.filter(x => x.id !== id);
+
+  if (item.useType === 'energy') {
+    state.energy = Math.min(100, state.energy + item.useValue);
+    toast('使用道具', item.icon + ' ' + item.name + '：精力 +' + item.useValue, '✨');
+  } else if (item.useType === 'social') {
+    state.social += item.useValue;
+    toast('使用道具', item.icon + ' ' + item.name + '：社交 +' + item.useValue, '✨');
+  }
+  saveState();
+  renderAll();
+  renderBackpack(); // 背包弹窗开着时刷新
+  Sound.complete();
+}
+
+/* ============================================================
+   零点自动重置（任务计数 / 精力回满 / 今日计数 / 早起鸟失效）
+   ============================================================ */
+function checkDayRollover() {
+  const today = todayKey();
+  if (state.stats.lastDate === today) return false;
+  state.energy = 100;        // 精力回满
+  state.stats.today = 0;     // 今日完成数归零
+  state.stats.lastDate = today;
+  // 早起鸟到 24:00 失效（生活放大镜按 60 分钟自然到期）
+  state.buffs = state.buffs.filter(b => !(BUFFS[b.id] && BUFFS[b.id].untilMidnight));
+  saveState();
+  return true;
+}
+
+/* ============================================================
+   任务生成：3 日常 + 1 彩蛋 + 1 氪金（保证全部道具可达）
+   每日刷新无限次数；氪金「续命仪式」必出现 → 续命药水必然可得
+   ============================================================ */
+function generateTasks() {
+  const dailyPool = TASKS.filter(t => ['main', 'side', 'dungeon', 'daily'].includes(t.category));
+  const eggPool = TASKS.filter(t => t.category === 'egg');   // 「透支契约」
+  const payPool = TASKS.filter(t => t.category === 'pay');   // 「续命仪式」
+
+  let tasks = pickN(dailyPool, 3)
+    .concat(pickN(eggPool, 1))
+    .concat(pickN(payPool, 1));
+
+  return tasks.map(t => Object.assign({
+    uid: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+  }, t));
+}
+
+/* ============================================================
+   打卡完成
+   ============================================================ */
+function completeTask(uid) {
+  const task = state.currentTasks.find(t => t.uid === uid);
+  if (!task) return;
+  checkDayRollover(); // 先处理跨天
+
+  // 当天该任务已完成的次数（本次完成之前）
+  const doneCount = getTaskCount(task.id);
+  if (doneCount >= 2) {
+    // 第 3 次及以后：经验归零、不可完成（卡片已锁定，这里兜底）
+    toast('今日已完成', task.title + ' 明天再来吧', '🛑');
+    Sound.click();
+    return;
+  }
+
+  // 氪金任务金币校验
+  if (task.gold < 0 && state.gold + task.gold < 0) {
+    toast('金币不足', '先做点日常攒金币吧', '💸');
+    Sound.click();
+    return;
+  }
+
+  // 每日衰减：第 1 次全额；第 2 次经验减半（向下取整）
+  let exp = task.exp;
+  const isRepeat = doneCount === 1;
+  if (isRepeat) exp = Math.floor(exp / 2);
+
+  // Buff 加成（经验/金币统一 Math.floor 取整，保证无小数）
+  const { expMul, goldMul } = computeMultipliers();
+  exp = Math.floor(exp * expMul);
+  let gold = task.gold;
+  if (gold > 0) gold = Math.floor(gold * goldMul);
+
+  // 应用数值
+  state.gold += gold;
+  addExp(exp);
+  if (task.energy) state.energy = Math.max(0, state.energy + task.energy);
+
+  // 记录当天完成次数（+1）
+  incrementTaskCount(task.id);
+  state.stats.total++;
+  state.stats.today++;
+
+  // 历史
+  state.history.unshift({ title: task.title, exp: exp, gold: gold, energy: task.energy || 0, time: Date.now() });
+  if (state.history.length > 30) state.history.length = 30;
+
+  // 道具掉落
+  let dropped = null;
+  if (task.drop) {
+    const rate = (task.dropRate != null) ? task.dropRate : 1.0;
+    if (Math.random() < rate) { dropped = ITEMS[task.drop]; addItem(task.drop); }
+  }
+
+  // Buff 触发
+  const buffGranted = [];
+  if (state.stats.today % 3 === 0) { grantBuff('magnifier'); buffGranted.push('magnifier'); } // 单日每 3 个
+  if (new Date().getHours() < 8)   { grantBuff('earlybird');  buffGranted.push('earlybird'); }  // 8 点前完成
+
+  saveState();
+  renderAll();
+
+  // 反馈
+  Sound.complete();
+  toast('打卡成功', task.title + '  EXP +' + exp + (isRepeat ? '（重复 · 经验减半）' : ''), '✔');
+  if (task.energy) toast('精力变化', '精力 ' + task.energy, '⚡');
+  if (dropped) { toast('获得道具', dropped.icon + ' ' + dropped.name, '🎁'); Sound.drop(); }
+  buffGranted.forEach(id => {
+    const b = BUFFS[id];
+    toast('Buff 激活', b.icon + ' ' + b.name + '：' + b.effect, '⚡');
+  });
+  if (buffGranted.length) Sound.buff();
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function renderAll() {
+  renderPlayer();
+  renderTasks();
+  renderBuffs();
+  renderToday();
+}
+
+function renderPlayer() {
+  document.getElementById('gold').textContent = state.gold;
+  document.getElementById('social').textContent = state.social;
+  document.getElementById('level').textContent = state.level;
+
+  const nickInput = document.getElementById('nickname');
+  if (document.activeElement !== nickInput) nickInput.value = state.nickname;
+
+  const need = nextLevelExp(state.level);
+  document.getElementById('xpFill').style.width = Math.min(100, state.exp / need * 100) + '%';
+  document.getElementById('xpText').textContent = state.exp + ' / ' + need;
+
+  document.getElementById('energyFill').style.width = Math.min(100, state.energy / 100 * 100) + '%';
+  document.getElementById('energyText').textContent = state.energy + ' / 100';
+
+  updateStatus();
+}
+
+function updateStatus() {
+  const h = new Date().getHours();
+  let txt;
+  if (state.energy <= 20)       txt = '🥱 精力告急，快用「续命药水」回满';
+  else if (state.energy >= 80)  txt = '⚡ 精力充沛，冲鸭';
+  else if (h < 8)               txt = '🌅 早起的鸟儿有虫吃（8 点前打卡触发「早起鸟」）';
+  else if (h < 12)              txt = '☀️ 上午好，元气满满';
+  else if (h < 18)              txt = '☕ 下午茶时间';
+  else if (h < 24)              txt = '🌙 夜晚模式，注意别熬夜';
+  else                          txt = '🌌 夜深了，快去睡';
+  document.getElementById('statusText').textContent = txt;
+}
+
+function renderBuffs() {
+  const row = document.getElementById('buffsRow');
+  const buffs = getActiveBuffs();
+  if (!buffs.length) { row.innerHTML = ''; return; }
+  row.innerHTML = buffs.map(b => {
+    const tip = b.name + '：' + b.effect + '｜触发：' + b.trigger + '｜持续：' + b.durationText;
+    const remain = b.untilMidnight ? '至今日 24:00' : '剩余 ' + fmtRemain(b.expiresAt);
+    return '<div class="buff-chip" data-tip="' + tip + '">' + b.icon + ' ' + b.name + '　' + remain + '</div>';
+  }).join('');
+}
+
+function renderToday() {
+  document.getElementById('todayCount').textContent = state.stats.today;
+}
+
+function catColor(key) {
+  const map = {
+    main: 'var(--c-main)', side: 'var(--c-side)', dungeon: 'var(--c-dungeon)',
+    daily: 'var(--c-daily)', egg: 'var(--c-egg)', pay: 'var(--c-pay)',
+  };
+  return map[key] || 'var(--neon-green)';
+}
+
+function renderTasks() {
+  const grid = document.getElementById('tasksGrid');
+  if (!state.currentTasks.length) {
+    grid.innerHTML = '<div class="empty-tip">点击「🔄 刷新任务」开始今天的冒险！</div>';
+    return;
+  }
+  grid.innerHTML = state.currentTasks.map(t => {
+    const cat = CATEGORIES[t.category];
+    const isEgg = t.category === 'egg';
+    const doneCount = getTaskCount(t.id); // 当天完成次数
+
+    // 每日衰减状态：0=首次(全额) / 1=第二次(减半) / >=2=第三次起(锁定)
+    const locked = doneCount >= 2;
+    const isRepeat = doneCount === 1;
+
+    // 展示「下一次」完成可得的经验
+    let nextExp = t.exp;
+    if (doneCount === 1) nextExp = Math.floor(t.exp / 2);
+    else if (doneCount >= 2) nextExp = 0;
+
+    let chips = '<span class="chip chip-exp">EXP +' + nextExp + '</span>';
+    if (t.gold > 0) chips += '<span class="chip chip-gold">💰 +' + t.gold + '</span>';
+    else if (t.gold < 0) chips += '<span class="chip chip-cost">💸 花费 ' + Math.abs(t.gold) + '</span>';
+    if (t.energy) chips += '<span class="chip chip-cost">⚡ 精力 ' + t.energy + '</span>';
+
+    let tag = '';
+    if (isRepeat) tag = '<span class="repeat-tag">重复任务 · 经验减半</span>';
+
+    let btn;
+    if (locked) {
+      btn = '<div class="locked-bar">🔒 今日已完成 · 明日刷新</div>';
+    } else {
+      btn = '<button class="done-btn" onclick="completeTask(\'' + t.uid + '\')">✔ 打卡</button>';
+    }
+
+    return (
+      '<div class="task-card ' + (locked ? 'locked' : '') + (isEgg ? ' egg-card' : '') + '" style="border-left-color:' + catColor(t.category) + '">' +
+        '<div class="task-top"><span class="task-cat ' + cat.cls + '">' + cat.label + '</span>' + tag + '</div>' +
+        '<div class="task-title">' + t.title + '</div>' +
+        '<div class="task-desc">' + t.desc + '</div>' +
+        '<div class="task-rewards">' + chips + '</div>' +
+        btn +
+      '</div>'
+    );
+  }).join('');
+}
+
+/* ============================================================
+   背包弹窗
+   ============================================================ */
+function renderBackpack() {
+  if (state.backpack.length === 0) {
+    openModal('🎒 背包', '<div class="bag-empty">背包空空如也…<br>完成对应任务即可掉落道具，详见「📖 图鉴」。</div>');
+    return;
+  }
+  const html = '<div class="bag-grid">' + state.backpack.map(entry => {
+    const item = ITEMS[entry.id];
+    if (!item) return '';
+    let action = '';
+    if (item.useType === 'energy') {
+      action = '<button class="btn use" onclick="useItem(\'' + item.id + '\')">使用（精力 +' + item.useValue + '）</button>';
+    } else if (item.useType === 'social') {
+      action = '<button class="btn use" onclick="useItem(\'' + item.id + '\')">使用（社交 +' + item.useValue + '）</button>';
+    } else if (item.synth) {
+      action = entry.count >= item.synth
+        ? '<div class="synth-done">已集齐，可合成「技能书」（暂未开放）</div>'
+        : '<div class="synth-hint">' + entry.count + ' / ' + item.synth + ' 合成「技能书」</div>';
+    }
+    return (
+      '<div class="bag-item">' +
+        '<span class="icon">' + item.icon + '</span>' +
+        '<div class="name">' + item.name + '</div>' +
+        '<div class="desc">' + item.desc + '</div>' +
+        '<div class="cnt">× ' + entry.count + '</div>' +
+        action +
+      '</div>'
+    );
+  }).join('') + '</div>';
+  openModal('🎒 背包', html);
+}
+
+/* ============================================================
+   图鉴（任务 / Buff / 道具 三个 tab）
+   ============================================================ */
+function renderCodex() {
+  openModal('📖 图鉴', codexTabsHtml());
+}
+function codexTabsHtml() {
+  return (
+    '<div class="codex-tabs">' +
+      '<button class="codex-tab active" onclick="showCodexTab(\'task\', this)">任务图鉴</button>' +
+      '<button class="codex-tab" onclick="showCodexTab(\'buff\', this)">Buff 图鉴</button>' +
+      '<button class="codex-tab" onclick="showCodexTab(\'item\', this)">道具图鉴</button>' +
+    '</div><div id="codexContent">' + codexTaskHtml() + '</div>'
+  );
+}
+function showCodexTab(tab, btn) {
+  document.querySelectorAll('.codex-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const content = document.getElementById('codexContent');
+  if (tab === 'task') content.innerHTML = codexTaskHtml();
+  else if (tab === 'buff') content.innerHTML = codexBuffHtml();
+  else content.innerHTML = codexItemHtml();
+}
+
+/* 任务图鉴：按分类分组，纯目录，不带完成状态 */
+function codexTaskHtml() {
+  const order = ['main', 'side', 'dungeon', 'daily', 'egg', 'pay'];
+  let html = '';
+  order.forEach(cat => {
+    const tasks = TASKS.filter(t => t.category === cat);
+    if (!tasks.length) return;
+    html += '<div class="codex-group"><div class="codex-group-title">' + CATEGORIES[cat].label + '</div>';
+    html += tasks.map(t => {
+      const goldTxt = t.gold > 0 ? '💰 +' + t.gold : (t.gold < 0 ? '💸 花费 ' + Math.abs(t.gold) : '—');
+      const energyTxt = t.energy ? ' · ⚡ 精力 ' + t.energy : '';
+      return (
+        '<div class="codex-task">' +
+          '<div class="ct-title">' + t.title + '</div>' +
+          '<div class="ct-desc">' + t.desc + '</div>' +
+          '<div class="ct-reward">EXP +' + t.exp + ' · ' + goldTxt + energyTxt + '</div>' +
+        '</div>'
+      );
+    }).join('');
+    html += '</div>';
+  });
+  return html;
+}
+
+/* Buff 图鉴：未触发置灰，触发过点亮 */
+function codexBuffHtml() {
+  const order = ['magnifier', 'earlybird'];
+  return '<div class="ach-list">' + order.map(id => {
+    const b = BUFFS[id];
+    const seen = state.buffsSeen.includes(id);
+    return (
+      '<div class="ach-item ' + (seen ? '' : 'locked') + '">' +
+        '<div class="ic">' + (seen ? b.icon : '🔒') + '</div>' +
+        '<div>' +
+          '<div class="nm">' + b.name + (seen ? ' ✔' : '') + '</div>' +
+          '<div class="ds">效果：' + b.effect + '｜触发：' + b.trigger + '｜持续：' + b.durationText + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('') + '</div>';
+}
+
+/* 道具图鉴：未获得显示「？？？」，获得过点亮 + 数量 */
+function codexItemHtml() {
+  const order = ['potion', 'knowledge', 'bond'];
+  return '<div class="ach-list">' + order.map(id => {
+    const item = ITEMS[id];
+    const entry = state.backpack.find(x => x.id === id);
+    const cnt = entry ? entry.count : 0;
+    const got = cnt > 0;
+    return (
+      '<div class="ach-item ' + (got ? '' : 'locked') + '">' +
+        '<div class="ic">' + (got ? item.icon : '❓') + '</div>' +
+        '<div>' +
+          '<div class="nm">' + (got ? item.name + ' × ' + cnt : '？？？') + '</div>' +
+          '<div class="ds">' + (got ? (item.desc + '｜来源：任务「' + item.source + '」') : '尚未获得') + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('') + '</div>';
+}
+
+/* ============================================================
+   历史弹窗
+   ============================================================ */
+function renderHistory() {
+  if (state.history.length === 0) {
+    openModal('📜 历史任务', '<div class="bag-empty">还没有完成记录，快去打卡第一个任务吧！</div>');
+    return;
+  }
+  const html = '<div class="his-list">' + state.history.map(h => {
+    const goldTxt = h.gold > 0 ? '+' + h.gold : (h.gold < 0 ? h.gold : '±0');
+    const energyTxt = h.energy ? ' ⚡' + h.energy : '';
+    return (
+      '<div class="his-item">' +
+        '<div class="t">' + h.title + '</div>' +
+        '<div class="r">EXP +' + h.exp + ' · ' + goldTxt + '💰' + energyTxt + '</div>' +
+        '<div class="tm">' + fmtTime(h.time) + '</div>' +
+      '</div>'
+    );
+  }).join('') + '</div>';
+  openModal('📜 历史任务（最近 30 条）', html);
+}
+
+/* ============================================================
+   事件绑定
+   ============================================================ */
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  checkDayRollover();
+  state.currentTasks = generateTasks();
+  saveState();
+  renderTasks();
+  Sound.refresh();
+  toast('任务已刷新', '新的冒险开始啦！', '🔄');
+});
+document.getElementById('bagBtn').addEventListener('click', renderBackpack);
+document.getElementById('codexBtn').addEventListener('click', renderCodex);
+document.getElementById('historyBtn').addEventListener('click', renderHistory);
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+document.getElementById('nickname').addEventListener('change', function () {
+  state.nickname = this.value.trim() || '无名玩家';
+  this.value = state.nickname;
+  saveState();
+  toast('昵称已更新', '你好，' + state.nickname + '！', '✏️');
+  Sound.click();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (confirm('确定要重置存档吗？等级、金币、精力、社交、背包、图鉴记录都会清空！')) {
+    state = defaultState();
+    state.currentTasks = generateTasks();
+    saveState();
+    renderAll();
+    toast('存档已重置', '一切重新开始，加油！', '🗑');
+    Sound.refresh();
+  }
+});
+
+/* ============================================================
+   定时器：每 1 秒检查零点重置 + 刷新 Buff 倒计时
+   ============================================================ */
+setInterval(() => {
+  // 清理自然到期的 buff
+  const before = state.buffs.length;
+  state.buffs = state.buffs.filter(b => b.expiresAt > Date.now());
+  if (state.buffs.length !== before) saveState();
+  // 零点重置
+  if (checkDayRollover()) renderAll();
+  // Buff 倒计时实时刷新
+  renderBuffs();
+}, 1000);
+
+/* ============================================================
+   启动
+   ============================================================ */
+(function init() {
+  checkDayRollover(); // 首次/跨天进入时校正
+  // 兜底：currentTasks 为空或缺少新 id 字段（旧存档）时，重新生成一批
+  if (!state.currentTasks.length || state.currentTasks.some(t => !t.id)) {
+    state.currentTasks = generateTasks();
+    saveState();
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>
